@@ -1,0 +1,10 @@
+# Never let secrets or local state into the image.
+.env
+.env.*
+*.pem
+*.key
+keystore/
+**/node_modules/
+contract/target/
+evaluate.log
+.DS_Store
