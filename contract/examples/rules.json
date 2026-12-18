@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "min_monthly_income_idr": 5000000,
+    "min_tenure_months": 12,
+    "no_arrears": true,
+    "employed": true
+  }
+}
