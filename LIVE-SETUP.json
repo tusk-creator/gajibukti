@@ -1,0 +1,23 @@
+{
+  "tenant_did": "did:t3n:d1a553a139e633a19f470b3680eda46c3a2f19be",
+  "organisation": {
+    "name": "GajiBukti Tim Muse Mad",
+    "did": "did:t3n:4c0b3302f52f6ada50b750db80d99a03855b5fea"
+  },
+  "agent": {
+    "name": "GajiBukti Checker",
+    "did": "did:t3n:321526ed4beef4d699ce7daef8e99d8213aed254"
+  },
+  "contract": {
+    "name": "z:d1a553a139e633a19f470b3680eda46c3a2f19be:gajibukti",
+    "tail": "gajibukti",
+    "version": "0.1.0",
+    "contract_id": 1316
+  },
+  "map": {
+    "tail": "gajibukti-vault",
+    "name": "z:d1a553a139e633a19f470b3680eda46c3a2f19be:gajibukti-vault"
+  },
+  "environment": "testnet",
+  "setup_at": "2026-12-18T01:53:10.504Z"
+}
