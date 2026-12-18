@@ -1,0 +1,1 @@
+{"dependencies":{"@terminal3/t3n-sdk":"^5.47.0"},"description":"GajiBukti — payslip proof without showing the payslip (Terminal 3 TEE). Root package.json exists so Netlify installs the function dependencies; the Docker/server path keeps using app/package.json.","name":"gajibukti","private":true,"type":"module","version":"0.1.0"}
