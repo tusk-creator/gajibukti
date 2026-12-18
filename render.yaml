@@ -1,0 +1,18 @@
+# Render Blueprint — GajiBukti LIVE demo (free web service).
+# The API key is sync:false: typed once in the Render dashboard,
+# never stored in this repo. Contract id/name/version are public.
+services:
+  - type: web
+    name: gajibukti-live
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: T3N_API_KEY
+        sync: false
+      - key: GAJIBUKTI_CONTRACT_ID
+        value: "1316"
+      - key: GAJIBUKTI_CONTRACT_NAME
+        value: "z:d1a553a139e633a19f470b3680eda46c3a2f19be:gajibukti"
+      - key: GAJIBUKTI_CONTRACT_VERSION
+        value: "0.1.0"
