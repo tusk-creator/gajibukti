@@ -147,3 +147,12 @@ export async function liveForget(): Promise<{ deleted: boolean }> {
   const out = await execute("forget");
   return { deleted: out.deleted === true };
 }
+
+/**
+ * Establish the tenant session ahead of the first check (serverless
+ * cold-start mitigation: the dashboard fetches /api/health first).
+ * Best-effort — callers must not block on or surface its failure.
+ */
+export async function warmLive(): Promise<void> {
+  await tenant();
+}
