@@ -1,0 +1,44 @@
+# Netlify — GajiBukti LIVE demo (free tier, no card).
+#
+# Static dashboard from web/ + one serverless function for /api/*.
+# The Docker/Render path (Dockerfile, render.yaml) stays untouched.
+#
+# Secrets are NEVER in this repo: T3N_API_KEY is typed once by Mad in
+# the Netlify dashboard (Site settings -> Environment variables),
+# together with the public contract id/name/version below if desired:
+#   T3N_API_KEY              (secret, dashboard only)
+#   GAJIBUKTI_CONTRACT_ID    = 1316
+#   GAJIBUKTI_CONTRACT_NAME  = z:d1a553a139e633a19f470b3680eda46c3a2f19be:gajibukti
+#   GAJIBUKTI_CONTRACT_VERSION = 0.1.0
+# Without T3N_API_KEY + GAJIBUKTI_CONTRACT_ID the function honestly
+# answers in DEMO mode (labelled in every response).
+
+[build]
+  publish = "web"
+  functions = "netlify/functions"
+  command = "echo 'static dashboard + serverless function; no build step'"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+  # The Terminal 3 SDK ships a jco-transpiled WASM component
+  # (dist/wasm/generated/session.js) that loads session.core.wasm via
+  # a URL relative to its own file. Bundling it with esbuild breaks
+  # that relative lookup, so the SDK and its runtime deps stay
+  # external (copied as real node_modules) and the .wasm file is
+  # force-included next to the generated loader.
+  external_node_modules = [
+    "@terminal3/t3n-sdk",
+    "@terminal3/t3n-client",
+    "@bytecodealliance/preview2-shim",
+    "@noble/curves",
+    "@noble/hashes",
+    "canonicalize",
+    "ethers",
+    "p-retry",
+  ]
+  included_files = [
+    "node_modules/@terminal3/t3n-sdk/dist/wasm/generated/session.core.wasm",
+  ]
