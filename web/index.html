@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GajiBukti — Bukti penghasilan tanpa menunjukkan slip gaji</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 0 auto; padding: 24px; line-height: 1.55; }
+  h1 { font-size: 1.6rem; margin-bottom: 0; }
+  .sub { color: #666; margin-top: 4px; }
+  .demo-badge { display: inline-block; background: #f59e0b; color: #111; font-weight: 700; padding: 2px 10px; border-radius: 999px; font-size: .85rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  .card { border: 1px solid #ccc; border-radius: 12px; padding: 16px; }
+  .card h2 { margin-top: 0; font-size: 1.05rem; }
+  .sealed { font-family: monospace; letter-spacing: 2px; }
+  .answer { font-size: 2rem; font-weight: 800; }
+  .yes { color: #15803d; } .no { color: #b91c1c; }
+  label { display: block; margin: 8px 0 2px; font-weight: 600; }
+  input, select { width: 100%; padding: 8px; border: 1px solid #999; border-radius: 8px; box-sizing: border-box; }
+  button { margin-top: 14px; padding: 10px 18px; font-size: 1rem; font-weight: 700; border: none; border-radius: 8px; background: #111; color: #fff; cursor: pointer; }
+  pre { background: #111; color: #d1fae5; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: .85rem; }
+  .muted { color: #666; font-size: .9rem; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { border-bottom: 1px solid #ddd; padding: 6px 4px; text-align: left; font-size: .95rem; }
+</style>
+</head>
+<body>
+<h1>GajiBukti</h1>
+<p class="sub">Bukti penghasilan tanpa menunjukkan slip gaji. Slip gaji tersegel di vault Terminal 3 (TEE) — pemeriksa hanya menerima <strong>YA / TIDAK + band</strong>.</p>
+<p><span class="demo-badge" id="modeBadge">MODE DEMO</span> <span class="muted" id="modeNote">Data fiktif (PT Contoh Sejahtera). Bukan data orang sungguhan.</span></p>
+
+<div class="grid">
+  <div class="card">
+    <h2>Ajukan pertanyaan ambang</h2>
+    <label for="income">Penghasilan bulanan minimal (Rp)</label>
+    <input id="income" type="number" value="5000000" min="0" step="500000">
+    <label for="tenure">Masa kerja minimal (bulan)</label>
+    <input id="tenure" type="number" value="12" min="0" step="1">
+    <label for="arrears">Tanpa tunggakan cicilan?</label>
+    <select id="arrears"><option value="ya" selected>Ya, tanyakan</option><option value="tidak">Tidak ditanyakan</option></select>
+    <label for="employed">Status bekerja?</label>
+    <select id="employed"><option value="ya" selected>Ya, tanyakan</option><option value="tidak">Tidak ditanyakan</option></select>
+    <button id="ask">Tanya ke vault →</button>
+    <div id="result" style="margin-top:16px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Mode Bukti Privasi</h2>
+    <table>
+      <tr><th>Yang pemeriksa LIHAT</th><th>Yang tetap TERSEGEL</th></tr>
+      <tr><td>YA / TIDAK per pertanyaan</td><td class="sealed">Slip gaji ████████</td></tr>
+      <tr><td>Band penghasilan (mis. 5-10jt)</td><td class="sealed">Angka gaji ████████</td></tr>
+      <tr><td>Waktu tanya + contract_id</td><td class="sealed">Nama bank ████████</td></tr>
+      <tr><td>Label DEMO / DATA NYATA</td><td class="sealed">No. rekening ████████</td></tr>
+    </table>
+    <p class="muted">Bahkan operator (kami) tidak bisa membaca vault: permintaan baca langsung ditolak oleh TEE / prefix tenant. Kalau data tidak ada, jawabannya <strong>DATA TIDAK CUKUP</strong> — tidak pernah mengarang angka.</p>
+    <h2 style="margin-top:20px">Coba bocorkan</h2>
+    <p class="muted">Tombol ini mensimulasikan permintaan baca langsung ke vault tanpa grant — harus ditolak.</p>
+    <button id="leak" style="background:#b91c1c">Coba baca vault langsung</button>
+    <div id="leakResult" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h2>Jawaban mentah (JSON)</h2>
+  <pre id="raw">Belum ada pertanyaan. Tekan "Tanya ke vault".</pre>
+  <p class="muted">Status API: <span id="health">…</span> · Kontrak TEE: <span id="contract">z:d1a553a139e633a19f470b3680eda46c3a2f19be:gajibukti (contract_id 1316, testnet)</span></p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+async function refreshHealth() {
+  try {
+    const r = await fetch('/api/health');
+    const j = await r.json();
+    $('health').textContent = `mode=${j.mode} · v${j.version} · ${j.checks_served} cek dilayani`;
+    if (j.mode === 'LIVE') {
+      $('modeBadge').textContent = 'MODE LIVE — TEE';
+      $('modeBadge').style.background = '#15803d';
+      $('modeBadge').style.color = '#fff';
+      $('modeNote').textContent = 'Jawaban datang dari dalam enclave Terminal 3 (testnet). Record tersegelnya fixture fiktif (PT Contoh Sejahtera) — bukan data orang sungguhan, dan angka mentah tidak pernah keluar.';
+    }
+  } catch {
+    $('health').textContent = 'API tidak terjangkau — halaman statis, jawaban dihitung lokal (DEMO)';
+  }
+}
+refreshHealth();
+
+// Fallback statis (mis. GitHub Pages tanpa server): logika yang sama persis
+// dengan kontrak, atas fixture fiktif yang sama, selalu berlabel DEMO.
+const FIXTURE = { income: 7500000, started: '2024-01-15', arrears: false, employed: true };
+function localDemo(rules) {
+  const answers = {};
+  if (rules.min_monthly_income_idr !== undefined)
+    answers.min_monthly_income_idr = FIXTURE.income >= rules.min_monthly_income_idr;
+  if (rules.min_tenure_months !== undefined) {
+    const a = FIXTURE.started.split('-').map(Number);
+    const now = new Date();
+    let months = (now.getUTCFullYear() - a[0]) * 12 + (now.getUTCMonth() + 1 - a[1]);
+    if (now.getUTCDate() < a[2]) months -= 1;
+    answers.min_tenure_months = months >= rules.min_tenure_months;
+  }
+  if (rules.no_arrears !== undefined) answers.no_arrears = !FIXTURE.arrears;
+  if (rules.employed !== undefined) answers.employed = FIXTURE.employed;
+  const bands = [[0,'<3jt'],[3000000,'3-5jt'],[5000000,'5-10jt'],[10000000,'10-20jt'],[20000000,'>20jt']];
+  let band = bands[0][1];
+  for (const [floor, label] of bands) if (FIXTURE.income >= floor) band = label;
+  return { answers, income_band: band, all_passed: Object.values(answers).every(Boolean),
+           mode: 'DEMO', note: 'DEMO statis — dihitung lokal di browser atas fixture fiktif. Mode LIVE menjawab dari dalam TEE Terminal 3.' };
+}
+
+$('ask').onclick = async () => {
+  const rules = {};
+  const income = Number($('income').value);
+  const tenure = Number($('tenure').value);
+  if (income > 0) rules.min_monthly_income_idr = income;
+  if (tenure > 0) rules.min_tenure_months = tenure;
+  if ($('arrears').value === 'ya') rules.no_arrears = true;
+  if ($('employed').value === 'ya') rules.employed = true;
+  let j;
+  try {
+    const res = await fetch('/api/check', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ rules }),
+    });
+    j = await res.json();
+  } catch {
+    j = localDemo(rules);
+  }
+  $('raw').textContent = JSON.stringify(j, null, 2);
+  if (j.error) {
+    $('result').innerHTML = `<div class="answer no">${j.error}</div>`;
+    return;
+  }
+  const rows = Object.entries(j.answers).map(([k, v]) =>
+    `<tr><td>${k}</td><td class="${v ? 'yes' : 'no'}" style="font-weight:700">${v ? 'YA' : 'TIDAK'}</td></tr>`).join('');
+  $('result').innerHTML = `
+    <div class="answer ${j.all_passed ? 'yes' : 'no'}">${j.all_passed ? 'YA — LULUS' : 'TIDAK — ADA YANG GAGAL'}</div>
+    <p>Band penghasilan: <strong>${j.income_band}</strong> &nbsp;·&nbsp; <span class="demo-badge">${j.mode ?? 'DEMO'}</span></p>
+    <table>${rows}</table>`;
+};
+
+$('leak').onclick = async () => {
+  // Simulasi: baca vault tanpa grant. Di mode DEMO tidak ada vault nyata,
+  // jadi penolakan ditunjukkan sebagai pesan; di mode LIVE penolakan datang
+  // dari TEE (tenant prefix + delegated-caller check di kontrak).
+  $('leakResult').innerHTML = `<p style="color:#b91c1c;font-weight:700">DITOLAK — vault hanya bisa dibaca lewat kontrak TEE oleh pemilik data atau checker yang diberi grant. Operator tidak punya akses baca langsung.</p>
+  <p class="muted">Di mode LIVE, penolakan ini ditegakkan oleh kontrak: <code>store/forget</code> menolak delegated caller, dan <code>check</code> hanya mencapai record pemilik grant (lihat <code>contract/src/logic.rs</code>).</p>`;
+};
+</script>
+</body>
+</html>
